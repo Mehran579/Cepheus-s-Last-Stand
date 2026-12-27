@@ -1,8 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://b083jr5ofima7"]
 
-[ext_resource type="SpriteFrames" path="res://art/player_frames.tres" id="1"]
+[ext_resource type="SpriteFrames" uid="uid://8rb7t4fhvt5f" path="res://art/player_frames.tres" id="1"]
 
-[node name="PlayerPreview" type="AnimatedSprite2D"]
+[node name="PlayerPreview" type="AnimatedSprite2D" unique_id=722791635]
 texture_filter = 1
 sprite_frames = ExtResource("1")
 animation = &"idle"
+frame_progress = 0.015701374

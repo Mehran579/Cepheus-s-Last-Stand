@@ -6,6 +6,7 @@ const MAX_HP := 2
 var max_hp: int = MAX_HP
 var hp: float = float(MAX_HP)
 var slot: int = -1
+var was_at_star := false
 var orbit_angle: float = 0.0
 var goal := Vector2.ZERO
 var timer := 1.5

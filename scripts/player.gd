@@ -1,7 +1,14 @@
 extends Node2D
 
+signal damaged
+
 const DEFAULT_FRAMES := preload("res://art/player_frames.tres")
+const OUTLINE_SHADER := preload("res://scripts/player_outline.gdshader")
+var outline: ShaderMaterial
+var outline_charged := false
+var outline_initialized := false
 var visual: AnimatedSprite2D
+var sprite_scale: float = 1.0
 var hp := 3
 var charge_left := 0.0
 var invulnerable := 0.0
@@ -10,10 +17,24 @@ var arena := Rect2()
 
 func _ready() -> void:
 	visual = AnimatedSprite2D.new()
+	visual.scale = Vector2.ONE * sprite_scale
+	outline = ShaderMaterial.new()
+	outline.shader = OUTLINE_SHADER
+	visual.material = outline
+	update_outline(false)
 	visual.sprite_frames = DEFAULT_FRAMES
 	visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(visual)
 	update_visual("idle")
+
+func update_outline(charged: bool) -> void:
+	if outline == null or (outline_initialized and outline_charged == charged):
+		return
+	outline_initialized = true
+	outline_charged = charged
+	outline.set_shader_parameter("outline_pixels", (3.5 if charged else 1.5) / maxf(sprite_scale, 0.001))
+	outline.set_shader_parameter("edge_color", Color("ff488e") if charged else Color("b63771"))
+	outline.set_shader_parameter("hot_color", Color("fff1d5") if charged else Color("ffd4b8"))
 
 func update_visual(state: String) -> void:
 	if visual == null:
@@ -35,6 +56,7 @@ func tick(delta: float, bounds: Rect2, touch_direction: Vector2 = Vector2.ZERO) 
 	invulnerable = maxf(0, invulnerable - delta)
 	stun = maxf(0, stun - delta)
 	charge_left = maxf(0, charge_left - delta)
+	update_outline(charge_left > 0)
 	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	var keys := Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 	direction = (direction + keys + touch_direction).limit_length()
@@ -53,13 +75,12 @@ func hurt(cooldown: float = 1.2) -> bool:
 	hp -= 1
 	invulnerable = cooldown
 	charge_left = 0
+	damaged.emit()
 	queue_redraw()
 	return true
 
 func _draw() -> void:
 	if visual != null and visual.visible:
-		if charge_left > 0:
-			draw_arc(Vector2.ZERO, 25, 0, TAU, 48, Color("80eaff"), 2, true)
 		return
 	var c := Color("80eaff") if charge_left > 0 else Color("d9f5ff")
 	if invulnerable > 0 and int(invulnerable * 12) % 2 == 0:

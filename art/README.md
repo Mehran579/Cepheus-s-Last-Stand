@@ -30,4 +30,4 @@ Unassigned fields keep the existing prototype visuals. Gameplay indicators, cons
 
 ## Tile-based floors
 
-The Arena scene contains a FloorTiles TileMapLayer. Assign a TileSet to it in the Inspector, add your tile atlas to the TileSet, then paint inside the arena rectangle (x 24–1128, y 72–458). The layer is drawn above the procedural floor and below dynamically spawned characters.
+The Arena scene contains a FloorTiles TileMapLayer. Assign a TileSet to it in the Inspector, add your tile atlas to the TileSet, then paint inside the arena rectangle (x 24–1128, y 72–648). The layer is drawn above the procedural floor and below dynamically spawned characters.

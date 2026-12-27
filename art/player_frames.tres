@@ -1,4 +1,37 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://8rb7t4fhvt5f"]
+
+[ext_resource type="Texture2D" uid="uid://da12bmobgwppj" path="res://art/Idle Player/idle0000.png" id="1_tjpke"]
+[ext_resource type="Texture2D" uid="uid://dufd0227otuas" path="res://art/Idle Player/idle0001.png" id="2_33r7a"]
+[ext_resource type="Texture2D" uid="uid://dy48fst5d1liv" path="res://art/Idle Player/idle0002.png" id="3_i6j2c"]
 
 [resource]
-animations = [{"frames": [], "loop": true, "name": &"idle", "speed": 8.0}, {"frames": [], "loop": true, "name": &"move", "speed": 8.0}, {"frames": [], "loop": true, "name": &"charge", "speed": 8.0}, {"frames": [], "loop": false, "name": &"hurt", "speed": 8.0}]
+animations = [{
+"frames": [],
+"loop": 1,
+"name": &"charge",
+"speed": 8.0
+}, {
+"frames": [],
+"loop": 0,
+"name": &"hurt",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_tjpke")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_33r7a")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_i6j2c")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 3.0
+}, {
+"frames": [],
+"loop": 1,
+"name": &"move",
+"speed": 8.0
+}]
