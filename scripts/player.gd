@@ -1,22 +1,49 @@
 extends Node2D
 
+const DEFAULT_FRAMES := preload("res://art/player_frames.tres")
+var visual: AnimatedSprite2D
 var hp := 3
 var charge_left := 0.0
 var invulnerable := 0.0
 var stun := 0.0
 var arena := Rect2()
 
-func tick(delta: float, bounds: Rect2) -> void:
+func _ready() -> void:
+	visual = AnimatedSprite2D.new()
+	visual.sprite_frames = DEFAULT_FRAMES
+	visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(visual)
+	update_visual("idle")
+
+func update_visual(state: String) -> void:
+	if visual == null:
+		return
+	var frames := visual.sprite_frames
+	var selected := state
+	if not frames.has_animation(selected) or frames.get_frame_count(selected) == 0:
+		selected = "idle"
+	var available := frames.has_animation(selected) and frames.get_frame_count(selected) > 0
+	visual.visible = available
+	if available and visual.animation != StringName(selected):
+		visual.play(selected)
+	elif available and not visual.is_playing():
+		visual.play(selected)
+	queue_redraw()
+
+func tick(delta: float, bounds: Rect2, touch_direction: Vector2 = Vector2.ZERO) -> void:
 	arena = bounds
 	invulnerable = maxf(0, invulnerable - delta)
 	stun = maxf(0, stun - delta)
 	charge_left = maxf(0, charge_left - delta)
 	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	var keys := Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
-	direction = (direction + keys).limit_length()
+	direction = (direction + keys + touch_direction).limit_length()
+	if visual != null and absf(direction.x) > 0.05:
+		visual.flip_h = direction.x < 0
 	if stun <= 0:
 		position += direction * (400.0 if charge_left > 0 else 220.0) * delta
 	position = position.clamp(bounds.position + Vector2.ONE * 14, bounds.end - Vector2.ONE * 14)
+	update_visual("charge" if charge_left > 0 else ("hurt" if invulnerable > 0 else ("move" if direction.length_squared() > 0.01 else "idle")))
 	queue_redraw()
 
 func hurt(cooldown: float = 1.2) -> bool:
@@ -30,6 +57,10 @@ func hurt(cooldown: float = 1.2) -> bool:
 	return true
 
 func _draw() -> void:
+	if visual != null and visual.visible:
+		if charge_left > 0:
+			draw_arc(Vector2.ZERO, 25, 0, TAU, 48, Color("80eaff"), 2, true)
+		return
 	var c := Color("80eaff") if charge_left > 0 else Color("d9f5ff")
 	if invulnerable > 0 and int(invulnerable * 12) % 2 == 0:
 		c.a = 0.45
