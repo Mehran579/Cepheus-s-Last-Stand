@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://ccukkynv2xy3a"
+path="res://.godot/imported/new chime.mp3-9c22f676054f292855f066e8823f3c3d.mp3str"
+
+[deps]
+
+source_file="res://music/new chime.mp3"
+dest_files=["res://.godot/imported/new chime.mp3-9c22f676054f292855f066e8823f3c3d.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

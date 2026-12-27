@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://wiampew7nv2g"
+path="res://.godot/imported/for swelling i guesssssssss.mp3-3fa928aa1b987c71f156531e905de050.mp3str"
+
+[deps]
+
+source_file="res://music/for swelling i guesssssssss.mp3"
+dest_files=["res://.godot/imported/for swelling i guesssssssss.mp3-3fa928aa1b987c71f156531e905de050.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

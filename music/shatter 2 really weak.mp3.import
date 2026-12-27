@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://e8dkntkgihk7"
+path="res://.godot/imported/shatter 2 really weak.mp3-10000570d7277b8a2ea0ea9f72faf011.mp3str"
+
+[deps]
+
+source_file="res://music/shatter 2 really weak.mp3"
+dest_files=["res://.godot/imported/shatter 2 really weak.mp3-10000570d7277b8a2ea0ea9f72faf011.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

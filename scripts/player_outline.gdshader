@@ -3,6 +3,7 @@ shader_type canvas_item;
 uniform float outline_pixels = 3.0;
 uniform vec4 edge_color : source_color = vec4(1.0, 0.28, 0.56, 1.0);
 uniform vec4 hot_color : source_color = vec4(1.0, 0.92, 0.75, 1.0);
+uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
 varying vec4 tint;
 
 void vertex() {
@@ -11,6 +12,7 @@ void vertex() {
 
 void fragment() {
 	vec4 sprite = texture(TEXTURE, UV);
+	sprite.rgb = mix(sprite.rgb, vec3(1.0), hit_flash);
 	vec2 step_uv = TEXTURE_PIXEL_SIZE * outline_pixels;
 	float near_alpha = 0.0;
 	float far_alpha = 0.0;

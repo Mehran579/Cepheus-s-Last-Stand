@@ -1,5 +1,7 @@
 extends Node2D
 
+const AudioBridge = preload("res://scripts/audio_bridge.gd")
+
 const ROSE := Color("ff488e")
 const PLUM := Color("8c205e")
 const CREAM := Color("fff1d5")
@@ -37,8 +39,15 @@ func clear_effects() -> void:
 	queue_redraw()
 
 func burst(pos: Vector2) -> void:
+	AudioBridge.play_sfx("whoosh", -2.0)
 	events.append({"kind": "burst", "pos": pos, "body": player_bounds(), "age": 0.0, "life": 0.85})
 	shake(0.16, 3.0)
+
+func stroke_cast(points: Array) -> void:
+	if points.size() < 2:
+		return
+	AudioBridge.play_sfx("cast", -4.0, 0.1)
+	events.append({"kind": "stroke_cast", "pos": points[0], "points": PackedVector2Array(points), "age": 0.0, "life": 0.38})
 
 func shake(duration: float, strength: float) -> void:
 	# Keep simultaneous kills from stacking into an excessive shake.
@@ -48,17 +57,31 @@ func shake(duration: float, strength: float) -> void:
 		shake_strength = strength
 
 func star_arrival(pos: Vector2) -> void:
-	events.append({"kind": "arrival", "pos": pos, "age": 0.0, "life": 0.75})
+	AudioBridge.play_sfx("arrival", -9.0, 0.12)
+	events.append({"kind": "arrival", "pos": pos, "age": 0.0, "life": 0.42})
+
+func enemy_landing(pos: Vector2) -> void:
+	AudioBridge.play_sfx("landing", -7.0, 0.10)
+	events.append({"kind": "landing", "pos": pos, "age": 0.0, "life": 0.35})
+
+func shooter_zap(pos: Vector2) -> void:
+	AudioBridge.play_sfx("zap", -6.0, 0.10)
+	events.append({"kind": "muzzle", "pos": pos, "age": 0.0, "life": 0.24})
 
 func enemy_death(pos: Vector2, enemy_kind: int) -> void:
+	AudioBridge.enemy_shatter()
 	events.append({"kind": "death", "pos": pos, "enemy_kind": enemy_kind, "age": 0.0, "life": 0.55})
 	shake(0.12, 2.2)
 	if events.size() > 128:
 		events.pop_front()
 
 func player_hit(pos: Vector2) -> void:
+	AudioBridge.play_sfx("hurt")
 	events.append({"kind": "hurt", "pos": pos, "age": 0.0, "life": 0.38})
 	shake(0.28, 5.0)
+
+func player_heal(pos: Vector2) -> void:
+	events.append({"kind": "heal", "pos": pos, "age": 0.0, "life": 0.65})
 
 func impact(pos: Vector2) -> void:
 	events.append({"kind": "impact", "pos": pos, "age": 0.0, "life": 0.4})
@@ -228,18 +251,45 @@ func draw_formation() -> void:
 func draw_event(event: Dictionary, t: float, pos: Vector2) -> void:
 	var alpha := 1.0 - t
 	match event.kind:
+		"heal":
+			var radius := 14.0 + 14.0 * t
+			draw_arc(pos, radius, 0, TAU, 48, Color("9dffdc", alpha * 0.7), 2, true)
+			for i in range(7):
+				var angle := TAU * float(i) / 7.0
+				var point := pos + Vector2.from_angle(angle) * radius + Vector2(0, -22 * t)
+				star(point, 4 * alpha, Color("d5ffed", alpha))
+		"landing":
+			var radius := 8.0 + 22.0 * t
+			draw_set_transform(pos, 0, Vector2(1, 0.38))
+			draw_arc(Vector2.ZERO, radius, 0, TAU, 36, Color("b9a4dd", alpha * 0.7), 2, true)
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+			for i in range(6):
+				var offset := Vector2.from_angle(TAU * float(i) / 6.0) * radius
+				draw_circle(pos + Vector2(offset.x, offset.y * 0.38 - 5 * sin(t * PI)), 2 * alpha + 0.5, Color("d4c0ee", alpha), true, -1, true)
+		"muzzle":
+			draw_circle(pos, 13 * alpha + 1, Color("92e8c0", alpha * 0.45), true, -1, true)
+			draw_arc(pos, 8 + 14 * t, 0, TAU, 32, Color("f5ffe8", alpha), 2, true)
+			star(pos, 9 * alpha, Color("f5ffe8", alpha), t * PI)
+		"stroke_cast":
+			var points: PackedVector2Array = event.points
+			var glow := pow(alpha, 2.0)
+			draw_polyline(points, Color("9b2dff", 0.32 * glow), 22.0 * alpha + 2.0, true)
+			draw_polyline(points, Color("ed36dc", 0.75 * glow), 12.0 * alpha + 1.0, true)
+			draw_polyline(points, Color("ff9cf1", glow), 6.0 * alpha + 1.0, true)
+			draw_polyline(points, Color(1, 1, 1, glow), 2.5 * alpha + 0.5, true)
+			var stride := maxi(1, int(points.size() / 10.0))
+			for i in range(0, points.size(), stride):
+				var offset := Vector2.from_angle(float(i) * 2.4) * t * 12.0
+				star(points[i] + offset, 5.0 * alpha, Color("fff0ff", glow), t * PI)
 		"arrival":
-			var radius := 12.0 + 58.0 * (1.0 - pow(1.0 - t, 3))
-			draw_circle(pos, 19 * alpha + 1, Color(LASER_GOLD, 0.65 * alpha), true, -1, true)
-			draw_arc(pos, radius, 0, TAU, 64, Color(LASER_SHADOW, alpha), 9 * alpha + 1, true)
-			draw_arc(pos, radius, 0, TAU, 64, Color(LASER_GOLD, alpha), 5 * alpha + 1, true)
-			draw_arc(pos, radius * 0.72, 0, TAU, 48, Color(LASER_CORE, alpha), 3 * alpha + 1, true)
-			star(pos, 18 * alpha, Color(LASER_CORE, alpha), t * PI)
-			for i in range(12):
-				var direction := Vector2.from_angle(TAU * float(i) / 12.0 + t * 0.3)
-				var tip := pos + direction * radius
-				draw_line(tip - direction * 9 * alpha, tip, Color(LASER_GOLD, alpha), 3, true)
-				star(tip, 4 * alpha, Color(LASER_CORE, alpha), t)
+			# Brief settling arcs keep arrival distinct from an area attack.
+			var radius := lerpf(23.0, 16.0, 1.0 - pow(1.0 - t, 2))
+			var tint := Color("a9c9ff")
+			for i in range(3):
+				var angle := TAU * float(i) / 3.0 + t * 0.3
+				draw_arc(pos, radius, angle, angle + 0.65, 16, Color(tint, 0.65 * alpha), 1.8, true)
+			var glint := pos + Vector2(0, -radius - 3 * sin(t * PI))
+			star(glint, 3.5 * alpha, Color("d9e7ff", alpha))
 		"death":
 			var color := Color("ff729d") if int(event.enemy_kind) == 0 else (Color("ffae58") if int(event.enemy_kind) == 1 else Color("c595ff"))
 			var radius := 8 + 34 * (1 - pow(1 - t, 2))
@@ -271,9 +321,9 @@ func _draw() -> void:
 	if game != null and game.drawing and not game.stroke.is_empty():
 		var tip: Vector2 = game.stroke[-1]
 		var pulse := 1.0 + 0.12 * sin(clock * 18)
-		draw_circle(tip, 15 * pulse, Color("a52bff50"), true, -1, true)
-		draw_circle(tip, 9 * pulse, Color("ff36cb9c"), true, -1, true)
-		draw_circle(tip, 4 * pulse, Color("fffaff"), true, -1, true)
+		draw_circle(tip, 10 * pulse, Color("a52bff25"), true, -1, true)
+		draw_circle(tip, 6 * pulse, Color("ff36cb66"), true, -1, true)
+		draw_circle(tip, 3 * pulse, Color("fffaff"), true, -1, true)
 		star(tip, 10 * pulse, Color("fffaff"), clock * 2)
 		for i in range(4):
 			var angle := clock * 5 + TAU * float(i) / 4.0
@@ -334,7 +384,7 @@ func _draw() -> void:
 		var t: float = clampf(float(event.age) / float(event.life), 0, 1)
 		var pos: Vector2 = event.pos
 		var kind: String = event.kind
-		if kind in ["arrival", "death", "hurt"]:
+		if kind in ["arrival", "death", "hurt", "heal", "stroke_cast", "landing", "muzzle"]:
 			draw_event(event, t, pos)
 			continue
 		var warm := kind == "burst"

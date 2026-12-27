@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://b7vu88vhu1y6g"
+path="res://.godot/imported/shatter 1.mp3-992274cc0ec6f0417b820ad60fd77245.mp3str"
+
+[deps]
+
+source_file="res://music/shatter 1.mp3"
+dest_files=["res://.godot/imported/shatter 1.mp3-992274cc0ec6f0417b820ad60fd77245.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

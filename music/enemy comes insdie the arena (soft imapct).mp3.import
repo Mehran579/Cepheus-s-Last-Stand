@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://slq6s587jqti"
+path="res://.godot/imported/enemy comes insdie the arena (soft imapct).mp3-b8c71830413bee0b549af3ef7d032641.mp3str"
+
+[deps]
+
+source_file="res://music/enemy comes insdie the arena (soft imapct).mp3"
+dest_files=["res://.godot/imported/enemy comes insdie the arena (soft imapct).mp3-b8c71830413bee0b549af3ef7d032641.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

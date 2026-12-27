@@ -13,6 +13,23 @@ var revealing := false
 var elapsed := 0.0
 var reveal_slots: Array[int] = []
 var drops: Dictionary = {}
+var health_region := Rect2()
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if game != null and game.player_health_art != null:
+		var image: Image = game.player_health_art.get_image()
+		if image != null:
+			health_region = Rect2(image.get_used_rect())
+
+func draw_health() -> void:
+	if game.player == null or game.player_health_art == null or not health_region.has_area():
+		return
+	var size := Vector2(32, 35)
+	for i in range(game.player.MAX_HP):
+		var rect := Rect2(Vector2(22 + i * 38, 12), size)
+		var tint := Color.WHITE if i < game.player.hp else Color(0.38, 0.30, 0.43, 0.55)
+		draw_texture_rect_region(game.player_health_art, rect, health_region, tint)
 
 func visible_slots() -> Array[int]:
 	var slots: Array[int] = []
@@ -61,7 +78,13 @@ func _draw() -> void:
 	if game == null:
 		return
 	draw_set_transform_matrix(get_canvas_transform().affine_inverse())
-	draw_hud()
+	draw_health()
+	var score_text := "Score : %d" % int(game.displayed_score)
+	var font: Font = game.game_font()
+	draw_string_outline(font, Vector2(780, 52), score_text, HORIZONTAL_ALIGNMENT_RIGHT, 348, 42, 6, Color("17132e"))
+	draw_string(font, Vector2(780, 52), score_text, HORIZONTAL_ALIGNMENT_RIGHT, 348, 42, Color("fff0d1"))
+	if game.touch_mode:
+		draw_restart()
 	if game.lost:
 		draw_rect(Rect2(Vector2.ZERO, game.SIZE), Color(0.02, 0.03, 0.08, 0.8))
 		hud_text(Vector2(440, 300), "FORMATION LOST", 32, Color("ff9aaa"))
@@ -107,17 +130,6 @@ func draw_restart() -> void:
 	draw_rect(game.RESTART_RECT, Color("263754"))
 	draw_rect(game.RESTART_RECT, Color("82dfff"), false, 2)
 	hud_text(game.RESTART_RECT.position + Vector2(23, 31), "RESTART", 17, Color.WHITE)
-
-func draw_hud() -> void:
-	hud_text(Vector2(24, 39), "CEPHEUS  /  LAST STAND", 22, Color("d9eaff"))
-	var hp: int = game.player.hp if game.player != null else 3
-	hud_text(Vector2(340, 39), "WAVE %d   HP %d   LEFT %d" % [game.wave, hp, game.quota - game.spawned + game.enemies.size()], 20, Color("d9eaff"))
-	if game.touch_mode:
-		draw_restart()
-	else:
-		hud_text(Vector2(755, 38), "WASD move  /  Hold LMB draw  /  R restart", 15, Color("b9cbed"))
-	if game.message_left > 0:
-		hud_text(Vector2(38, 103), game.message, 16, Color("d9eaff"))
 
 func draw_card(slot: int, rect: Rect2, opacity: float) -> void:
 	if game.card_art != null:

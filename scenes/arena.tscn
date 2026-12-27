@@ -631,10 +631,11 @@ sources/2 = SubResource("TileSetAtlasSource_it16j")
 script = ExtResource("1")
 background_art = ExtResource("2_4ag8t")
 interface_font = ExtResource("interface_font")
-player_sprite_scale = 0.05
+player_sprite_scale = 0.04
 basic_sprite_scale = 2.5
 inflater_sprite_scale = 2.5
 shooter_sprite_scale = 2.5
+show_player_bounds = false
 
 [node name="FloorTiles" type="TileMapLayer" parent="." unique_id=1071450215]
 modulate = Color(1, 1, 1, 0.27450982)

@@ -1,5 +1,7 @@
 extends Node2D
 
+const AudioBridge = preload("res://scripts/audio_bridge.gd")
+
 const Patterns = preload("res://scripts/constellations.gd")
 const LiveMarkers = preload("res://scripts/live_stroke_markers.gd")
 const EnemyConstellations = preload("res://scripts/enemy_constellations.gd")
@@ -11,8 +13,15 @@ const COLORS := [Color("ff75aa"), Color("ffd27e"), Color("e69bc9")]
 const SLOT_NAMES := ["BEAM", "BURST", "CHARGE"]
 const SLOT_UNLOCK := [2, 1, 3]
 const MATCH_LIMIT := 0.09
+const INACTIVITY_REROLL_TIME := 20.0
+const ENEMY_SCORE := [30, 60, 70]
+const SCORE_VARIATION := 5
+const COMBO_WINDOW := 1.0
+const SCORE_COUNT_SPEED := 5.0
+# Chance per defeated enemy, indexed by the player's current HP.
+const HEAL_CHANCE := [0.0, 0.08, 0.05, 0.02, 0.005, 0.0]
 const BEAM_TICK := 0.2
-const BEAM_DAMAGE := 0.375
+const BEAM_DAMAGE := 0.54
 const ENEMY_PROGRESSION_RATE := 1.15
 const BEAM_EXTEND := 0.16
 const BEAM_RETRACT := 0.20
@@ -20,14 +29,44 @@ const FORMATION_RETRY_LIMIT := 20.0
 const FORMATION_COOLDOWN := 0.65
 const FORMATION_WARNING := 0.85
 const PROJECTILE_SPEED := 85.0
+const SHOOTER_SHOT := Color("4fa4b8")
+const SHOOTER_GLOW := Color("92e8c0")
+const SHOOTER_CORE := Color("f5ffe8")
+const SHOOTER_SPARK := Color("f0b541")
 const ORBIT_RADIUS := 34.0
 const ORBIT_RATE := 2.4
+
+func draw_shooter_projectile(projectile: Dictionary) -> void:
+	var pos: Vector2 = projectile.pos
+	var direction: Vector2 = Vector2(projectile.vel).normalized()
+	var age: float = 5.5 - float(projectile.life)
+	var pulse := 0.85 + 0.15 * sin(age * 16.0)
+	draw_set_transform(pos, direction.angle(), Vector2.ONE)
+	# Taper the spectral trail behind the projectile.
+	for i in range(9):
+		var t := float(i) / 9.0
+		var x := -7.0 - t * 27.0
+		var wobble := sin(age * 13.0 - t * 8.0) * t * 2.5
+		draw_circle(Vector2(x, wobble), maxf(0.7, 5.0 * (1.0 - t)), Color(SHOOTER_SHOT, 0.48 * (1.0 - t)), true, -1, true)
+	for i in range(4):
+		var t := fposmod(age * 1.8 + float(i) * 0.25, 1.0)
+		var y := sin(float(i) * 2.4 + age * 8.0) * (4.0 + t * 7.0)
+		draw_line(Vector2(-9.0 - t * 22.0, y), Vector2(-6.0 - t * 22.0, y), Color(SHOOTER_SPARK if i % 2 == 0 else SHOOTER_GLOW, 0.7 * (1.0 - t)), 1.5, true)
+	draw_circle(Vector2.ZERO, 12.0 * pulse, Color(SHOOTER_GLOW, 0.24), true, -1, true)
+	draw_arc(Vector2.ZERO, 9.0, age * 5.0, age * 5.0 + 4.4, 24, SHOOTER_GLOW, 2, true)
+	if projectile_art != null:
+		draw_texture_rect(projectile_art, Rect2(-8, -8, 16, 16), false)
+	else:
+		draw_circle(Vector2.ZERO, 6.5, SHOOTER_SHOT, true, -1, true)
+		draw_circle(Vector2(1.5, 0), 3.5, SHOOTER_CORE, true, -1, true)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 # Optional artwork assigned in the Arena scene Inspector.
 @export_group("Arena artwork")
 @export var background_art: Texture2D
 @export var floor_art: Texture2D
 @export var projectile_art: Texture2D
+@export var player_health_art: Texture2D = preload("res://art/PLAYER HEALTH.png")
 @export var card_art: Texture2D = preload("res://art/card empty.png")
 @export var beam_art: Texture2D
 @export var enemy_laser_art: Texture2D
@@ -47,11 +86,13 @@ var player
 var enemies: Array = []
 var projectiles: Array = []
 var cards: Array = []
+var constellation_bag: Array[int] = []
 var used: Array = []
 var active_slot := -1
 var dealt_wave := 0
 var pending_deal := false
 var hand_refresh_left := -1.0
+var no_pattern_time := 0.0
 var wave := 1
 var drawing := false
 var stroke: Array = []
@@ -82,6 +123,10 @@ var flash_left := 0.0
 var message := ""
 var message_left := 0.0
 var lost := false
+var score := 0
+var displayed_score := 0.0
+var combo_count := 0
+var combo_left := 0.0
 var stars: Array = []
 var shooting_stars: Array[Dictionary] = []
 var shooting_star_delay := 0.8
@@ -97,7 +142,7 @@ var laser_hit: bool = false
 const MOVE_CENTER := Vector2(145, 415)
 const AIM_CENTER := Vector2(1039, 415)
 const STICK_RADIUS := 110.0
-const RESTART_RECT := Rect2(1000, 8, 128, 48)
+const RESTART_RECT := Rect2(620, 8, 128, 48)
 var touch_mode := false
 var move_finger := -1
 var aim_finger := -1
@@ -144,7 +189,7 @@ func _ready() -> void:
 	stroke_overlay = Line2D.new()
 	stroke_overlay.name = "StrokeOverlay"
 	stroke_overlay.z_index = 1000
-	stroke_overlay.width = 4.5
+	stroke_overlay.width = 3.5
 	stroke_overlay.default_color = Color("fffaff")
 	stroke_overlay.antialiased = true
 	stroke_overlay.joint_mode = Line2D.LINE_JOINT_ROUND
@@ -152,7 +197,7 @@ func _ready() -> void:
 	stroke_overlay.end_cap_mode = Line2D.LINE_CAP_ROUND
 	stroke_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(stroke_overlay)
-	for layer in [[18.0, Color("a52bff50")], [11.0, Color("df2cff9c")], [7.0, Color("ff65d9e0")]]:
+	for layer in [[11.0, Color("a52bff22")], [7.0, Color("df2cff55")], [5.0, Color("ff65d999")]]:
 		var glow := Line2D.new()
 		glow.width = layer[0]
 		glow.default_color = layer[1]
@@ -170,6 +215,7 @@ func _ready() -> void:
 	add_child(controls_overlay)
 
 func start_game() -> void:
+	AudioBridge.stop_laser()
 	reset_touch()
 	for child in get_children():
 		if child is TileMapLayer:
@@ -184,16 +230,21 @@ func start_game() -> void:
 	formation_edges = []
 	wave = 1
 	cards.clear()
+	constellation_bag.clear()
 	used.clear()
 	active_slot = -1
 	dealt_wave = 0
 	pending_deal = false
 	hand_refresh_left = -1.0
-	formation_index = 0
+	formation_index = pick_opening_formation()
 	pending_formation = false
 	retry_left = -1.0
 	laser_hit = false
 	lost = false
+	score = 0
+	displayed_score = 0.0
+	combo_count = 0
+	combo_left = 0.0
 	drawing = false
 	stroke.clear()
 	if stroke_overlay != null:
@@ -219,49 +270,67 @@ func say(value: String) -> void:
 	message_left = 2.3
 
 func deal() -> void:
+	no_pattern_time = 0.0
 	dealt_wave = wave
 	pending_deal = false
 	hand_refresh_left = -1.0
+	var previous_hand: Array = cards.duplicate()
 	cards.clear()
 	used = [false, false, false]
-	# Tier weights are totals, independent of the number of patterns in a tier.
-	var progress: float = clampf(float(wave - 1) / 19.0, 0, 1)
-	var weights: Array = [lerpf(82, 12, progress), lerpf(13, 58, progress), lerpf(5, 30, progress)]
-	var pools: Array = [[], [], []]
-	for id in range(Patterns.PATTERNS.size()):
-		var tier: int = Patterns.tier_for_level(int(Patterns.PATTERNS[id]["level"]))
-		pools[tier].append(id)
-	var hard_count: int = 0
+	# Draw without replacement until the full library has been seen.
+	var progress: float = clampf(float(wave - 1) / 10.0, 0, 1)
+	var tier_weights: Array = [lerpf(75, 8, progress), lerpf(22, 47, progress), lerpf(3, 45, progress)]
+	var tier_sizes: Array = [0, 0, 0]
+	for pattern in Patterns.PATTERNS:
+		var tier: int = Patterns.tier_for_level(int(pattern["level"]))
+		tier_sizes[tier] += 1
 	for slot in range(3):
-		var available_weights: Array = weights.duplicate()
-		if hard_count >= 2:
-			available_weights[2] = 0.0
-		for tier in range(3):
-			if pools[tier].is_empty():
-				available_weights[tier] = 0.0
-		var rolled_tier: int = roll_tier(available_weights)
-		if rolled_tier < 0:
+		if constellation_bag.is_empty():
+			for id in range(Patterns.PATTERNS.size()):
+				constellation_bag.append(id)
+		var candidates: Array[int] = []
+		var weights: Array = []
+		var total := 0.0
+		for id in constellation_bag:
+			if cards.has(id):
+				continue
+			var tier: int = Patterns.tier_for_level(int(Patterns.PATTERNS[id]["level"]))
+			var weight: float = float(tier_weights[tier]) / maxi(1, int(tier_sizes[tier]))
+			# Keep the opening approachable and favor longer drawings as play progresses.
+			if wave >= 3 and Patterns.PATTERNS[id]["edges"].size() <= 2:
+				weight *= 0.15
+			if previous_hand.has(id):
+				weight *= 0.01
+			candidates.append(id)
+			weights.append(weight)
+			total += weight
+		if candidates.is_empty():
 			break
-		# Avoid putting nearly identical drawings in the same hand.
-		pools[rolled_tier].shuffle()
-		var chosen_index: int = 0
-		for j in range(pools[rolled_tier].size()):
-			var candidate: int = pools[rolled_tier][j]
-			var distinct: bool = true
-			for existing in cards:
-				var a: float = Patterns.score(Patterns.PATTERNS[candidate]["points"], int(existing))
-				var b: float = Patterns.score(Patterns.PATTERNS[existing]["points"], candidate)
-				if minf(a, b) < 0.035:
-					distinct = false
+		var chosen: int = candidates[-1]
+		# Try a few alternatives if two cards have very similar shapes.
+		for attempt in range(5):
+			var roll := randf() * total
+			var index := candidates.size() - 1
+			for j in range(candidates.size()):
+				roll -= float(weights[j])
+				if roll <= 0:
+					index = j
 					break
-			if distinct:
-				chosen_index = j
+			chosen = candidates[index]
+			var similar := false
+			for existing in cards:
+				var a: float = Patterns.score(Patterns.PATTERNS[chosen]["points"], int(existing))
+				var b: float = Patterns.score(Patterns.PATTERNS[existing]["points"], chosen)
+				if minf(a, b) < 0.035:
+					similar = true
+					break
+			if not similar or candidates.size() == 1:
 				break
-		var chosen: int = pools[rolled_tier][chosen_index]
-		pools[rolled_tier].remove_at(chosen_index)
+			total -= float(weights[index])
+			weights.remove_at(index)
+			candidates.remove_at(index)
 		cards.append(chosen)
-		if rolled_tier == 2:
-			hard_count += 1
+		constellation_bag.erase(chosen)
 	flash_left = 0.0
 	if card_ui != null:
 		card_ui.reveal()
@@ -314,6 +383,17 @@ func build_enemy_patterns() -> void:
 			"stars": pattern["stars"],
 			"edges": pattern["edges"]
 		})
+
+func pick_opening_formation() -> int:
+	var candidates: Array[int] = []
+	for index in range(enemy_patterns.size()):
+		var pattern: Dictionary = enemy_patterns[index]
+		var count: int = pattern["stars"].size()
+		if int(pattern["min_wave"]) <= 1 and count >= 4 and count <= 6:
+			candidates.append(index)
+	if candidates.is_empty():
+		return 0
+	return candidates.pick_random()
 
 func apply_formation() -> void:
 	var pattern: Dictionary = enemy_patterns[formation_index]
@@ -410,8 +490,6 @@ func spawn_wave() -> void:
 		apply_formation()
 	if pending_formation:
 		next_formation(enemies.size() + quota)
-	for e in enemies:
-		e.scale_to_wave(enemy_progress_wave())
 	spawn_delay = 0
 	phase = "gather"
 	warning_left = 0
@@ -436,17 +514,27 @@ func spawn_enemy() -> void:
 		Enemy.Kind.BASIC: e.sprite_scale = basic_sprite_scale
 		Enemy.Kind.INFLATER: e.sprite_scale = inflater_sprite_scale
 		Enemy.Kind.SHOOTER: e.sprite_scale = shooter_sprite_scale
-	e.scale_to_wave(enemy_progress_wave())
 	e.orbit_angle = randf_range(0, TAU)
+	# Convert the current viewport to world coordinates, including camera offset.
+	var visible_world: Rect2 = get_canvas_transform().affine_inverse() * get_viewport_rect()
+	var margin: float = maxf(32.0, e.sprite_scale * 8.0 + 16.0)
+	var landing := Vector2(randf_range(BOUNDS.position.x + 35, BOUNDS.end.x - 35), randf_range(BOUNDS.position.y + 35, BOUNDS.end.y - 35))
+	var start := landing
+	match randi_range(0, 3):
+		0:
+			landing.x = BOUNDS.position.x + 25
+			start = Vector2(visible_world.position.x - margin, landing.y)
+		1:
+			landing.x = BOUNDS.end.x - 25
+			start = Vector2(visible_world.end.x + margin, landing.y)
+		2:
+			landing.y = BOUNDS.position.y + 25
+			start = Vector2(landing.x, visible_world.position.y - margin)
+		3:
+			landing.y = BOUNDS.end.y - 25
+			start = Vector2(landing.x, visible_world.end.y + margin)
+	e.start_entry(start, landing)
 	add_child(e)
-	var edge := randi_range(0, 3)
-	var pos := Vector2(randf_range(BOUNDS.position.x, BOUNDS.end.x), randf_range(BOUNDS.position.y, BOUNDS.end.y))
-	match edge:
-		0: pos.x = BOUNDS.position.x + 15
-		1: pos.x = BOUNDS.end.x - 15
-		2: pos.y = BOUNDS.position.y + 15
-		3: pos.y = BOUNDS.end.y - 15
-	e.position = pos
 	enemies.append(e)
 	spawned += 1
 
@@ -610,14 +698,16 @@ func cast_stroke() -> void:
 	if slot < 0 or best > MATCH_LIMIT:
 		return
 	active_slot = slot
+	no_pattern_time = 0.0
+	if effects_overlay != null:
+		effects_overlay.stroke_cast(stroke)
 	aim = touch_aim if touch_mode else player.global_position.direction_to(get_global_mouse_position())
 	if aim == Vector2.ZERO:
 		aim = Vector2.RIGHT
 	match slot:
 		0:
-			# Keep the previous duration while increasing damage per tick.
-			var enemy_hp: int = Enemy.MAX_HP + int((enemy_progress_wave() - 1) / 4.0)
-			beam_left = float(enemy_hp) + BEAM_TICK
+			beam_left = float(Enemy.MAX_HP) + BEAM_TICK + 0.25
+			AudioBridge.start_laser()
 			beam_age = 0.0
 			beam_tick_left = BEAM_TICK
 		1:
@@ -628,10 +718,12 @@ func cast_stroke() -> void:
 					damage_enemy(e, e.max_hp)
 		2:
 			player.charge_left = 2.2
+			AudioBridge.play_sfx("whoosh", -2.0)
 	if card_ui != null:
 		card_ui.queue_redraw()
 
 func finish_attack() -> void:
+	no_pattern_time = 0.0
 	var slot := active_slot
 	active_slot = -1
 	used[slot] = true
@@ -651,6 +743,14 @@ func damage_enemy(e, amount: float) -> void:
 func remove_enemy(e) -> void:
 	if not enemies.has(e):
 		return
+	combo_count = combo_count + 1 if combo_left > 0 else 1
+	combo_left = COMBO_WINDOW
+	var base_points: int = ENEMY_SCORE[int(e.kind)]
+	score += (base_points + randi_range(-SCORE_VARIATION, SCORE_VARIATION)) * combo_count
+	if player != null and player.hp > 0 and player.hp < Player.MAX_HP:
+		if randf() < HEAL_CHANCE[player.hp] and player.heal():
+			if effects_overlay != null:
+				effects_overlay.player_heal(player.position)
 	if effects_overlay != null:
 		effects_overlay.enemy_death(e.position, int(e.kind))
 	var was_in_formation: bool = e.slot >= 0
@@ -667,11 +767,27 @@ func remove_enemy(e) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null or lost:
 		return
+	combo_left = maxf(0.0, combo_left - delta)
+	if combo_left <= 0:
+		combo_count = 0
+	if displayed_score < score:
+		displayed_score = lerpf(displayed_score, float(score), 1.0 - exp(-SCORE_COUNT_SPEED * delta))
+		if float(score) - displayed_score < 0.15:
+			displayed_score = float(score)
 	player.tick(delta, BOUNDS, move_stick)
 	if hand_refresh_left >= 0:
 		hand_refresh_left -= delta
 		if hand_refresh_left <= 0:
 			deal()
+	elif active_slot < 0:
+		no_pattern_time += delta
+		if no_pattern_time >= INACTIVITY_REROLL_TIME:
+			# Cancel any unfinished stroke before replacing its cards.
+			drawing = false
+			draw_finger = -1
+			stroke.clear()
+			live_markers.clear()
+			hand_refresh_left = 0.45
 	# Consume the card only once its attack has finished.
 	if active_slot >= 0:
 		var finished := false
@@ -686,7 +802,9 @@ func _physics_process(delta: float) -> void:
 	burst_left = maxf(0, burst_left - delta)
 	if beam_left > 0:
 		beam_age += delta
-	beam_left = maxf(0, beam_left - delta)
+		beam_left = maxf(0, beam_left - delta)
+		if beam_left <= 0:
+			AudioBridge.stop_laser()
 	beam_tick_left = maxf(0, beam_tick_left - delta)
 	if beam_left > 0:
 		aim = touch_aim if touch_mode else player.position.direction_to(get_global_mouse_position())
@@ -737,7 +855,15 @@ func _physics_process(delta: float) -> void:
 	var ready_count := 0
 	for i in range(enemies.size()):
 		var e = enemies[i]
+		var was_entering: bool = e.entering
+		var was_warning: bool = e.warning > 0
 		e.tick(delta, minf(72.0 + float(enemy_progress_wave() - 1) * 3.0, 150.0), player.position)
+		if e.entering:
+			continue
+		if was_entering:
+			effects_overlay.enemy_landing(e.position)
+		if e.kind == Enemy.Kind.INFLATER and not was_warning and e.warning > 0:
+			AudioBridge.play_sfx("inflate", -6.0, 0.15)
 		var at_star: bool = e.slot >= 0 and e.position.distance_to(formation[e.slot]) < 7
 		if at_star:
 			ready_count += 1
@@ -745,19 +871,19 @@ func _physics_process(delta: float) -> void:
 				effects_overlay.star_arrival(formation[e.slot])
 		e.was_at_star = at_star
 		if e.shot_ready:
+			effects_overlay.shooter_zap(e.position)
 			var dir: Vector2 = e.position.direction_to(player.position)
 			if dir == Vector2.ZERO:
 				dir = Vector2.RIGHT
 			projectiles.append({"pos": e.position, "vel": dir * PROJECTILE_SPEED, "life": 5.5})
-		if e.expanded > 0 and e.position.distance_to(player.position) < 46:
+		if e.expanded > 0 and e.position.distance_to(player.position) < Enemy.SPLASH_RADIUS:
 			player.hurt()
 		if player.charge_left > 0 and e.position.distance_to(player.position) < player.collision_radius() + 12.0:
 			effects_overlay.impact(e.position)
 			damage_enemy(e, e.max_hp)
 			ready_count = 0
 			break
-		if e.position.distance_to(player.position) < 22 and player.stun <= 0:
-			player.stun = 0.35
+		if e.position.distance_to(player.position) < 22:
 			player.hurt()
 	cooldown_left = maxf(0, cooldown_left - delta)
 	if phase == "gather" and not pending_formation and cooldown_left <= 0 and ready_count == formation.size():
@@ -769,6 +895,7 @@ func _physics_process(delta: float) -> void:
 		warning_left -= delta
 		if warning_left <= 0:
 			phase = "fire"
+			AudioBridge.play_sfx("enemy_laser", -5.0)
 			fire_left = 2.5
 			laser_hit = false
 	elif phase == "fire":
@@ -790,10 +917,12 @@ func _physics_process(delta: float) -> void:
 		elif p.life <= 0 or not BOUNDS.has_point(p.pos):
 			projectiles.erase(p)
 	if player.hp <= 0:
+		AudioBridge.stop_laser()
 		lost = true
 		reset_touch()
 		drawing = false
 		stroke.clear()
+		get_tree().call_deferred("change_scene_to_file", "res://scenes/main_menu.tscn")
 	queue_redraw()
 
 func assign_stars(delta: float) -> void:
@@ -807,7 +936,7 @@ func assign_stars(delta: float) -> void:
 		if holder == null:
 			var closest: float = INF
 			for e in enemies:
-				if e.slot >= 0:
+				if e.slot >= 0 or e.entering:
 					continue
 				var distance: float = e.position.distance_squared_to(formation[i])
 				if distance < closest:
@@ -819,7 +948,7 @@ func assign_stars(delta: float) -> void:
 			holder.goal = formation[i]
 			occupied.append(holder)
 	for e in enemies:
-		if e.slot >= 0:
+		if e.slot >= 0 or e.entering:
 			continue
 		var nearest_holder = null
 		var nearest_distance: float = INF
@@ -909,13 +1038,9 @@ func _draw() -> void:
 		draw_texture_rect(floor_art, BOUNDS, false)
 	elif background_art == null:
 		draw_rect(BOUNDS, Color("141c35"), true)
-	draw_rect(BOUNDS, Color("51678f"), false, 2)
 	for x in range(48, 1128, 48):
 		draw_line(Vector2(x, 73), Vector2(x, BOUNDS.end.y - 1), Color(0.3, 0.4, 0.6, 0.10))
 	for y in range(96, int(BOUNDS.end.y), 48):
 		draw_line(Vector2(25, y), Vector2(1127, y), Color(0.3, 0.4, 0.6, 0.10))
 	for p in projectiles:
-		if projectile_art != null:
-			draw_texture_rect(projectile_art, Rect2(Vector2(p.pos) - Vector2(8, 8), Vector2(16, 16)), false)
-		else:
-			draw_circle(p.pos, 6, Color("d8a5ff"))
+		draw_shooter_projectile(p)

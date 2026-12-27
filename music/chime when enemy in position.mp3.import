@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bam60n2ofgv2u"
+path="res://.godot/imported/chime when enemy in position.mp3-93b66820d16865ec219b156add89b1ce.mp3str"
+
+[deps]
+
+source_file="res://music/chime when enemy in position.mp3"
+dest_files=["res://.godot/imported/chime when enemy in position.mp3-93b66820d16865ec219b156add89b1ce.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

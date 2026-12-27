@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="Cepheus's Last Stand"
-run/main_scene="res://scenes/arena.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameAudio="*res://scripts/audio_manager.gd"
 
 [display]
 

@@ -10,9 +10,11 @@ var outline_initialized := false
 var visual: AnimatedSprite2D
 var sprite_scale: float = 1.0
 var charge_radius := 25.0
-var hp := 3
+const MAX_HP := 5
+var hp := MAX_HP
 var charge_left := 0.0
 var invulnerable := 0.0
+var hit_flash_left := 0.0
 var stun := 0.0
 var arena := Rect2()
 
@@ -58,6 +60,11 @@ func collision_radius() -> float:
 func tick(delta: float, bounds: Rect2, touch_direction: Vector2 = Vector2.ZERO) -> void:
 	arena = bounds
 	invulnerable = maxf(0, invulnerable - delta)
+	hit_flash_left = maxf(0, hit_flash_left - delta)
+	if visual != null and outline != null:
+		var blink_on := invulnerable > 0 and int(invulnerable * 16.0) % 2 == 0
+		visual.modulate.a = 0.22 if blink_on and hit_flash_left <= 0 else 1.0
+		outline.set_shader_parameter("hit_flash", 1.0 if hit_flash_left > 0 else 0.0)
 	stun = maxf(0, stun - delta)
 	charge_left = maxf(0, charge_left - delta)
 	update_outline(charge_left > 0)
@@ -73,12 +80,25 @@ func tick(delta: float, bounds: Rect2, touch_direction: Vector2 = Vector2.ZERO) 
 	update_visual("charge" if charge_left > 0 else ("hurt" if invulnerable > 0 else ("move" if direction.length_squared() > 0.01 else "idle")))
 	queue_redraw()
 
+func heal(amount: int = 1) -> bool:
+	if hp <= 0 or hp >= MAX_HP or amount <= 0:
+		return false
+	hp = mini(MAX_HP, hp + amount)
+	queue_redraw()
+	return true
+
 func hurt(cooldown: float = 1.2) -> bool:
 	# Charge grants invulnerability to all damage, including formation lasers.
 	if charge_left > 0 or invulnerable > 0 or hp <= 0:
 		return false
 	hp -= 1
 	invulnerable = cooldown
+	hit_flash_left = 0.12
+	stun = 0.0
+	if outline != null:
+		outline.set_shader_parameter("hit_flash", 1.0)
+	if visual != null:
+		visual.modulate.a = 1.0
 	charge_left = 0
 	damaged.emit()
 	queue_redraw()

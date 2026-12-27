@@ -1,0 +1,130 @@
+[gd_scene format=3 uid="uid://dwpttahv1d5pu"]
+
+[ext_resource type="Texture2D" uid="uid://ckk11dd2ifomq" path="res://art/Screenshot 2026-12-28 034926.png" id="4_cq4me"]
+[ext_resource type="Texture2D" uid="uid://bfp886bxrdkq1" path="res://art/Screenshot 2026-12-28 034745.png" id="5_6yjpi"]
+[ext_resource type="Texture2D" uid="uid://b8mw8m7fp1jm4" path="res://art/main screen/mainscreenbg.png" id="bg"]
+[ext_resource type="FontFile" uid="uid://b7xm3kprbjvww" path="res://FONTS/Cormorant_Garamond/static/CormorantGaramond-Regular.ttf" id="font"]
+[ext_resource type="Script" uid="uid://cb8jqkoti4kim" path="res://scripts/tutorial.gd" id="script"]
+
+[sub_resource type="Theme" id="theme"]
+default_font = ExtResource("font")
+default_font_size = 30
+Label/colors/font_color = Color(0.94, 0.92, 1, 1)
+
+[node name="Tutorial" type="Control" unique_id=1634477333]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("theme")
+script = ExtResource("script")
+
+[node name="Background" type="TextureRect" parent="." unique_id=1682227597]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Dim" type="ColorRect" parent="." unique_id=2142894189]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.035, 0.025, 0.1, 0.94)
+
+[node name="Title" type="Label" parent="." unique_id=1991627315]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 12.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(1, 0.84, 0.6, 1)
+theme_override_font_sizes/font_size = 56
+text = "Tutorial"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Continue" type="Button" parent="." unique_id=198194222]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -220.0
+offset_top = 26.0
+offset_right = -36.0
+offset_bottom = 78.0
+text = "Continue"
+
+[node name="Bullets" type="VBoxContainer" parent="." unique_id=525176751]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.04
+anchor_top = 0.23
+anchor_right = 0.66
+anchor_bottom = 0.94
+theme_override_constants/separation = 18
+
+[node name="Move" type="Label" parent="Bullets" unique_id=846754834]
+layout_mode = 2
+text = "•  WASD to move"
+autowrap_mode = 3
+
+[node name="Draw" type="Label" parent="Bullets" unique_id=1389117703]
+layout_mode = 2
+text = "•  Hold LMB and copy a card's constellation"
+autowrap_mode = 3
+
+[node name="Cast" type="Label" parent="Bullets" unique_id=1881779453]
+layout_mode = 2
+text = "•  Release to cast your power"
+autowrap_mode = 3
+
+[node name="Aim" type="Label" parent="Bullets" unique_id=1604996097]
+layout_mode = 2
+text = "•  Aim the laser with your cursor"
+autowrap_mode = 3
+
+[node name="Touch" type="Label" parent="Bullets" unique_id=1240533260]
+layout_mode = 2
+text = "•  Mobile: use the sticks and another finger to draw"
+autowrap_mode = 3
+
+[node name="Avoid" type="Label" parent="Bullets" unique_id=1824081299]
+layout_mode = 2
+text = "•  Dodge enemy warning lines"
+autowrap_mode = 3
+
+[node name="Reference1" type="TextureRect" parent="." unique_id=1431460050]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.7
+anchor_top = 0.2
+anchor_right = 0.96
+anchor_bottom = 0.55
+mouse_filter = 2
+texture = ExtResource("4_cq4me")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Reference2" type="TextureRect" parent="." unique_id=1221864792]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.7
+anchor_top = 0.58
+anchor_right = 0.96
+anchor_bottom = 0.93
+mouse_filter = 2
+texture = ExtResource("5_6yjpi")
+expand_mode = 1
+stretch_mode = 5
