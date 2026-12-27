@@ -79,7 +79,7 @@ func tick(delta: float, speed: float, _player_pos: Vector2) -> void:
 				expanded = 0.45
 			else:
 				shot_ready = true
-			timer = randf_range(1.8, 3.1)
+			timer = randf_range(5.5, 8.0) if kind == Kind.SHOOTER else randf_range(1.8, 3.1)
 	var state := "idle"
 	if movement.length() > 7:
 		state = "move"

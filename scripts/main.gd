@@ -1,6 +1,7 @@
 extends Node2D
 
 const Patterns = preload("res://scripts/constellations.gd")
+const LiveMarkers = preload("res://scripts/live_stroke_markers.gd")
 const EnemyConstellations = preload("res://scripts/enemy_constellations.gd")
 const Player = preload("res://scripts/player.gd")
 const Enemy = preload("res://scripts/enemy.gd")
@@ -47,6 +48,8 @@ var hand_refresh_left := -1.0
 var wave := 1
 var drawing := false
 var stroke: Array = []
+var live_markers: Array = []
+var marker_update_left := 0.0
 var stroke_overlay: Line2D
 var stroke_glows: Array[Line2D] = []
 var controls_overlay
@@ -133,14 +136,14 @@ func _ready() -> void:
 	stroke_overlay.name = "StrokeOverlay"
 	stroke_overlay.z_index = 1000
 	stroke_overlay.width = 4.5
-	stroke_overlay.default_color = Color("fff0ce")
+	stroke_overlay.default_color = Color("fffaff")
 	stroke_overlay.antialiased = true
 	stroke_overlay.joint_mode = Line2D.LINE_JOINT_ROUND
 	stroke_overlay.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	stroke_overlay.end_cap_mode = Line2D.LINE_CAP_ROUND
 	stroke_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(stroke_overlay)
-	for layer in [[18.0, Color("ff43852e")], [11.0, Color("ff5d96a0")], [7.0, Color("ffc36dd9")]]:
+	for layer in [[18.0, Color("a52bff50")], [11.0, Color("df2cff9c")], [7.0, Color("ff65d9e0")]]:
 		var glow := Line2D.new()
 		glow.width = layer[0]
 		glow.default_color = layer[1]
@@ -393,8 +396,9 @@ func spawn_enemy() -> void:
 	var e = Enemy.new()
 	if wave >= 2 and spawned % 3 == 1:
 		e.kind = Enemy.Kind.INFLATER
-	if wave >= 3 and spawned % 3 == 2:
+	if wave >= 3 and spawned % 6 == 5:
 		e.kind = Enemy.Kind.SHOOTER
+		e.timer = randf_range(3.5, 5.0)
 	e.scale_to_wave(wave)
 	e.orbit_angle = randf_range(0, TAU)
 	add_child(e)
@@ -493,9 +497,19 @@ func _notification(what: int) -> void:
 		drawing = false
 		stroke.clear()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if stroke_overlay == null:
 		return
+	marker_update_left -= delta
+	if drawing and marker_update_left <= 0:
+		var available: Array = []
+		for i in range(cards.size()):
+			if not used[i] and dealt_wave >= SLOT_UNLOCK[i]:
+				available.append(cards[i])
+		live_markers = LiveMarkers.markers(stroke, available)
+		marker_update_left = 0.12
+	elif not drawing and not live_markers.is_empty():
+		live_markers.clear()
 	if drawing and stroke.size() > 1:
 		var points := PackedVector2Array(stroke)
 		stroke_overlay.points = points
@@ -661,7 +675,7 @@ func _physics_process(delta: float) -> void:
 			var dir: Vector2 = e.position.direction_to(player.position)
 			if dir == Vector2.ZERO:
 				dir = Vector2.RIGHT
-			projectiles.append({"pos": e.position, "vel": dir * PROJECTILE_SPEED, "life": 9.0})
+			projectiles.append({"pos": e.position, "vel": dir * PROJECTILE_SPEED, "life": 5.5})
 		if e.expanded > 0 and e.position.distance_to(player.position) < 46:
 			player.hurt()
 		if player.charge_left > 0 and e.position.distance_to(player.position) < 26:

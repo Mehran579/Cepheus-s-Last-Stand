@@ -262,6 +262,23 @@ func draw_event(event: Dictionary, t: float, pos: Vector2) -> void:
 
 func _draw() -> void:
 	draw_formation()
+	if game != null and game.drawing:
+		for marker in game.live_markers:
+			var point: Vector2 = marker
+			draw_circle(point, 11, Color("a52bff60"), true, -1, true)
+			draw_arc(point, 7, 0, TAU, 28, Color("ff65d9"), 2.5, true)
+			draw_circle(point, 4, Color("fffaff"), true, -1, true)
+	if game != null and game.drawing and not game.stroke.is_empty():
+		var tip: Vector2 = game.stroke[-1]
+		var pulse := 1.0 + 0.12 * sin(clock * 18)
+		draw_circle(tip, 15 * pulse, Color("a52bff50"), true, -1, true)
+		draw_circle(tip, 9 * pulse, Color("ff36cb9c"), true, -1, true)
+		draw_circle(tip, 4 * pulse, Color("fffaff"), true, -1, true)
+		star(tip, 10 * pulse, Color("fffaff"), clock * 2)
+		for i in range(4):
+			var angle := clock * 5 + TAU * float(i) / 4.0
+			var mote := tip + Vector2.from_angle(angle) * (11 + float(i % 2) * 4)
+			star(mote, 2.5, Color("d575ff"), angle)
 	for mote in trail:
 		var life: float = 1.0 - float(mote.age) / 0.38
 		var pos: Vector2 = mote.pos
