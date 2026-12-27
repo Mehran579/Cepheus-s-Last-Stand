@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dxcscdyng271a"]
 
 [ext_resource type="SpriteFrames" path="res://art/inflater_frames.tres" id="1"]
 
-[node name="InflaterPreview" type="AnimatedSprite2D"]
+[node name="InflaterPreview" type="AnimatedSprite2D" unique_id=191710832]
 texture_filter = 1
 sprite_frames = ExtResource("1")
 animation = &"idle"

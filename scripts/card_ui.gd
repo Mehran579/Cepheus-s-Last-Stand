@@ -4,6 +4,7 @@ const Patterns = preload("res://scripts/constellations.gd")
 const REVEAL_SIZE := Vector2(300, 400)
 const HUD_SIZE := Vector2(68, 90.667)
 const HOLD := 1.15
+const FADE_IN := 0.30
 const SHRINK := 0.55
 const DROP_TIME := 0.45
 
@@ -37,6 +38,8 @@ func drop_card(slot: int) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	# Keep the HUD aligned to the viewport as the camera moves or shakes.
+	queue_redraw()
 	if not drops.is_empty():
 		for slot in drops.keys():
 			drops[slot] = float(drops[slot]) + delta
@@ -57,13 +60,24 @@ func hud_rect(index: int) -> Rect2:
 func _draw() -> void:
 	if game == null:
 		return
+	draw_set_transform_matrix(get_canvas_transform().affine_inverse())
+	draw_hud()
+	if game.lost:
+		draw_rect(Rect2(Vector2.ZERO, game.SIZE), Color(0.02, 0.03, 0.08, 0.8))
+		hud_text(Vector2(440, 300), "FORMATION LOST", 32, Color("ff9aaa"))
+		hud_text(Vector2(465, 344), "Tap RESTART" if game.touch_mode else "Press R to restart", 20, Color.WHITE)
+		if game.touch_mode:
+			draw_restart()
+		return
 	var slots: Array[int] = reveal_slots if revealing else visible_slots()
 	var shown: Array[int] = []
 	for slot in slots:
 		if not game.used[slot] or drops.has(slot):
 			shown.append(slot)
+	var reveal_opacity := 1.0
 	if revealing:
-		draw_rect(Rect2(Vector2.ZERO, game.SIZE), Color(0.015, 0.025, 0.07, 0.68))
+		reveal_opacity = smoothstep(0.0, FADE_IN, elapsed)
+		draw_rect(Rect2(Vector2.ZERO, game.SIZE), Color(0.015, 0.025, 0.07, 0.68 * reveal_opacity))
 	var progress := 0.0
 	if revealing:
 		progress = clampf((elapsed - HOLD) / SHRINK, 0.0, 1.0)
@@ -77,12 +91,33 @@ func _draw() -> void:
 			var center := Vector2(game.SIZE.x / 2.0 + (float(order) - float(slots.size() - 1) / 2.0) * 320.0, game.SIZE.y / 2.0)
 			var start := Rect2(center - REVEAL_SIZE / 2.0, REVEAL_SIZE)
 			rect = Rect2(start.position.lerp(target.position, progress), start.size.lerp(target.size, progress))
-		var opacity := 1.0
+		var opacity := reveal_opacity
 		if drops.has(slot):
 			var fall := clampf(float(drops[slot]) / DROP_TIME, 0.0, 1.0)
 			rect.position.y += 110.0 * fall * fall
 			opacity = 1.0 - fall
 		draw_card(slot, rect, opacity)
+
+func hud_text(pos: Vector2, text: String, size: int, color: Color) -> void:
+	var font: Font = game.game_font()
+	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color("17132e"))
+	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+func draw_restart() -> void:
+	draw_rect(game.RESTART_RECT, Color("263754"))
+	draw_rect(game.RESTART_RECT, Color("82dfff"), false, 2)
+	hud_text(game.RESTART_RECT.position + Vector2(23, 31), "RESTART", 17, Color.WHITE)
+
+func draw_hud() -> void:
+	hud_text(Vector2(24, 39), "CEPHEUS  /  LAST STAND", 22, Color("d9eaff"))
+	var hp: int = game.player.hp if game.player != null else 3
+	hud_text(Vector2(340, 39), "WAVE %d   HP %d   LEFT %d" % [game.wave, hp, game.quota - game.spawned + game.enemies.size()], 20, Color("d9eaff"))
+	if game.touch_mode:
+		draw_restart()
+	else:
+		hud_text(Vector2(755, 38), "WASD move  /  Hold LMB draw  /  R restart", 15, Color("b9cbed"))
+	if game.message_left > 0:
+		hud_text(Vector2(38, 103), game.message, 16, Color("d9eaff"))
 
 func draw_card(slot: int, rect: Rect2, opacity: float) -> void:
 	if game.card_art != null:

@@ -20,12 +20,14 @@ const FRAME_SETS := [
 	preload("res://art/shooter_frames.tres"),
 ]
 var visual: AnimatedSprite2D
+var sprite_scale: float = 1.0
 var visual_kind := -1
 var hurt_left := 0.0
 var attack_left := 0.0
 
 func _ready() -> void:
 	visual = AnimatedSprite2D.new()
+	visual.scale = Vector2.ONE * sprite_scale
 	visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(visual)
 	update_visual("idle")

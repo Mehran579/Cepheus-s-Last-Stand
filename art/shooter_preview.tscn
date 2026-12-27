@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dukutnth8f31t"]
 
-[ext_resource type="SpriteFrames" path="res://art/shooter_frames.tres" id="1"]
+[ext_resource type="SpriteFrames" uid="uid://cwkf6tg6wtsan" path="res://art/shooter_frames.tres" id="1"]
 
-[node name="ShooterPreview" type="AnimatedSprite2D"]
+[node name="ShooterPreview" type="AnimatedSprite2D" unique_id=1096137300]
 texture_filter = 1
 sprite_frames = ExtResource("1")
 animation = &"idle"

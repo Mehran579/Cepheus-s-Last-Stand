@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://di54sj1hqc230"]
 
-[ext_resource type="SpriteFrames" path="res://art/basic_frames.tres" id="1"]
+[ext_resource type="SpriteFrames" uid="uid://cfb3s2815vcwm" path="res://art/basic_frames.tres" id="1"]
 
 [node name="BasicPreview" type="AnimatedSprite2D" unique_id=12340027]
 texture_filter = 1

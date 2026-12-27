@@ -9,6 +9,7 @@ var outline_charged := false
 var outline_initialized := false
 var visual: AnimatedSprite2D
 var sprite_scale: float = 1.0
+var charge_radius := 25.0
 var hp := 3
 var charge_left := 0.0
 var invulnerable := 0.0
@@ -51,6 +52,9 @@ func update_visual(state: String) -> void:
 		visual.play(selected)
 	queue_redraw()
 
+func collision_radius() -> float:
+	return charge_radius if charge_left > 0 else 14.0
+
 func tick(delta: float, bounds: Rect2, touch_direction: Vector2 = Vector2.ZERO) -> void:
 	arena = bounds
 	invulnerable = maxf(0, invulnerable - delta)
@@ -64,7 +68,8 @@ func tick(delta: float, bounds: Rect2, touch_direction: Vector2 = Vector2.ZERO) 
 		visual.flip_h = direction.x < 0
 	if stun <= 0:
 		position += direction * (400.0 if charge_left > 0 else 220.0) * delta
-	position = position.clamp(bounds.position + Vector2.ONE * 14, bounds.end - Vector2.ONE * 14)
+	var margin := Vector2.ONE * collision_radius()
+	position = position.clamp(bounds.position + margin, bounds.end - margin)
 	update_visual("charge" if charge_left > 0 else ("hurt" if invulnerable > 0 else ("move" if direction.length_squared() > 0.01 else "idle")))
 	queue_redraw()
 

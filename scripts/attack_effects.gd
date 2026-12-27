@@ -23,7 +23,7 @@ var bounds_cache: Dictionary = {}
 
 func _ready() -> void:
 	camera = Camera2D.new()
-	camera.position = Vector2(576, 324)
+	camera.position = Vector2(592, 324)
 	add_child(camera)
 
 func clear_effects() -> void:
@@ -373,6 +373,6 @@ func _draw() -> void:
 		var bounds := player_bounds()
 		var center: Vector2 = game.player.position
 		draw_rect(bounds, Color(1.0, 0.9, 0.25, 0.95), false, 1.5)
-		draw_arc(center, 14, 0, TAU, 48, Color(0.3, 1.0, 0.65, 0.95), 2, true)
+		draw_arc(center, game.player.collision_radius(), 0, TAU, 48, Color(0.3, 1.0, 0.65, 0.95), 2, true)
 		draw_line(center - Vector2(4, 0), center + Vector2(4, 0), Color.WHITE, 1.5, true)
 		draw_line(center - Vector2(0, 4), center + Vector2(0, 4), Color.WHITE, 1.5, true)

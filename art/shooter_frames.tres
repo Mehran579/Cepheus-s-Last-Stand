@@ -1,4 +1,59 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cwkf6tg6wtsan"]
+
+[ext_resource type="Texture2D" uid="uid://cayqcax3f3i30" path="res://Tiny Enemies Vol1/Beholder_16x16.png" id="1_l7m8f"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dti5i"]
+atlas = ExtResource("1_l7m8f")
+region = Rect2(0, 80, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m00t1"]
+atlas = ExtResource("1_l7m8f")
+region = Rect2(16, 80, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nr2y1"]
+atlas = ExtResource("1_l7m8f")
+region = Rect2(32, 80, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cy0pt"]
+atlas = ExtResource("1_l7m8f")
+region = Rect2(48, 80, 16, 16)
 
 [resource]
-animations = [{"frames": [], "loop": true, "name": &"idle", "speed": 8.0}, {"frames": [], "loop": true, "name": &"move", "speed": 8.0}, {"frames": [], "loop": true, "name": &"warning", "speed": 8.0}, {"frames": [], "loop": false, "name": &"attack", "speed": 8.0}, {"frames": [], "loop": false, "name": &"hurt", "speed": 8.0}]
+animations = [{
+"frames": [],
+"loop": 0,
+"name": &"attack",
+"speed": 8.0
+}, {
+"frames": [],
+"loop": 0,
+"name": &"hurt",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dti5i")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m00t1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nr2y1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cy0pt")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 8.0
+}, {
+"frames": [],
+"loop": 1,
+"name": &"move",
+"speed": 8.0
+}, {
+"frames": [],
+"loop": 1,
+"name": &"warning",
+"speed": 8.0
+}]

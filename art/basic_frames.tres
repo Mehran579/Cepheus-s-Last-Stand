@@ -1,4 +1,49 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cfb3s2815vcwm"]
+
+[ext_resource type="Texture2D" uid="uid://c6ftvpxt6jefw" path="res://Tiny Enemies Vol1/Mushrooms_16x16.png" id="1_41iaq"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_41iaq"]
+atlas = ExtResource("1_41iaq")
+region = Rect2(0, 80, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h0e8j"]
+atlas = ExtResource("1_41iaq")
+region = Rect2(16, 80, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p2ne4"]
+atlas = ExtResource("1_41iaq")
+region = Rect2(32, 80, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fckqt"]
+atlas = ExtResource("1_41iaq")
+region = Rect2(48, 80, 16, 16)
 
 [resource]
-animations = [{"frames": [], "loop": true, "name": &"idle", "speed": 8.0}, {"frames": [], "loop": true, "name": &"move", "speed": 8.0}, {"frames": [], "loop": false, "name": &"hurt", "speed": 8.0}]
+animations = [{
+"frames": [],
+"loop": 0,
+"name": &"hurt",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_41iaq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h0e8j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p2ne4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fckqt")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 8.0
+}, {
+"frames": [],
+"loop": 1,
+"name": &"move",
+"speed": 8.0
+}]
